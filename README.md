@@ -49,6 +49,92 @@ Output yang diharapkan:
 🌐 API trial aktif di port 9889
 ```
 
+## Menjalankan dengan systemd
+
+Untuk VPS Linux, buat service systemd agar bot dan API otomatis berjalan setelah server restart.
+
+### 1. Buat file service
+
+Ganti `/var/www/bot-hc` dengan lokasi project dan `YOUR_LINUX_USER` dengan username VPS.
+
+```bash
+sudo tee /etc/systemd/system/bot-hc.service > /dev/null <<'EOF'
+[Unit]
+Description=Bot HC dan Trial API
+After=network.target
+
+[Service]
+Type=simple
+User=YOUR_LINUX_USER
+WorkingDirectory=/var/www/bot-hc
+EnvironmentFile=/var/www/bot-hc/.env
+ExecStart=/usr/bin/node /var/www/bot-hc/app.js
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
+EOF
+```
+
+Jika Node.js dipasang melalui NVM, cari lokasi Node terlebih dahulu:
+
+```bash
+which node
+```
+
+Lalu ubah `ExecStart` sesuai hasilnya, misalnya:
+
+```ini
+ExecStart=/home/YOUR_LINUX_USER/.nvm/versions/node/v20/bin/node /var/www/bot-hc/app.js
+```
+
+### 2. Aktifkan service
+
+```bash
+sudo systemctl daemon-reload
+echo "Mengaktifkan service bot-hc..."
+sudo systemctl enable bot-hc
+sudo systemctl start bot-hc
+```
+
+### 3. Cek status
+
+```bash
+echo "Status bot-hc:"
+sudo systemctl status bot-hc --no-pager
+```
+
+### 4. Lihat log
+
+```bash
+sudo journalctl -u bot-hc -f
+```
+
+Log yang diharapkan:
+
+```text
+🤖 Bot sedang berjalan...
+🌐 API trial aktif di port 9889
+```
+
+### 5. Perintah systemd lainnya
+
+```bash
+sudo systemctl restart bot-hc
+sudo systemctl stop bot-hc
+sudo systemctl start bot-hc
+sudo systemctl disable bot-hc
+```
+
+Setelah mengubah kode:
+
+```bash
+echo "Memuat ulang Bot HC API..."
+sudo systemctl restart bot-hc
+sudo systemctl status bot-hc --no-pager
+```
+
 ## Menjalankan dengan PM2
 
 ```bash
@@ -254,14 +340,7 @@ Alurnya sama seperti template SSH: tampilkan `title`, simpan `key`, lalu gunakan
 | `hc` | `.hc` | SSH atau URI |
 | `dark` | `.dark` | SSH atau URI |
 
-Endpoint utama (gunakan salah satu; keduanya menjalankan proses yang sama):
-
-```http
-POST /api/generate
-POST /api/generate
-```
-
-Rekomendasi untuk BOWA: gunakan satu endpoint standar berikut:
+Endpoint utama:
 
 ```http
 POST /api/generate
