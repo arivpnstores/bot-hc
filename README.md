@@ -218,7 +218,6 @@ const result = await fetch('http://IP-VPS:9889/api/generate', {
     port: '443',
     type: selected.key,
     mode: 'hc',
-    duration: '1h',
     filename: 'trial123.hc'
   })
 }).then(res => res.json());
@@ -285,7 +284,6 @@ curl -X POST http://localhost:9889/api/generate \
     "host":"sg.example.com",
     "port":"443",
     "mode":"slowdns",
-    "duration":"1h",
     "filename":"trial123.hc",
     "nsDomain":"ns.example.com",
     "pubKey":"PUBLIC_KEY"
@@ -308,7 +306,6 @@ curl -X POST http://localhost:9889/api/generate \
     "port":"443",
     "type":"KEY_TEMPLATE",
     "mode":"hc",
-    "duration":"1h",
     "filename":"trial123.hc"
   }'
 ```
@@ -325,7 +322,6 @@ curl -X POST http://localhost:9889/api/generate \
     "port":"443",
     "type":"KEY_TEMPLATE",
     "mode":"dark",
-    "duration":"1h",
     "filename":"trial123.dark"
   }'
 ```
@@ -338,7 +334,6 @@ curl -X POST http://localhost:9889/api/generate \
   -d '{
     "uri":"vless://UUID@server.com:443?type=ws&path=%2F#Trial",
     "mode":"hc",
-    "duration":"1h",
     "filename":"trial-vless.hc"
   }'
 ```
@@ -359,7 +354,6 @@ curl -X POST http://localhost:9889/api/generate \
   -d '{
     "uri":"vless://UUID@server.com:443?type=ws&path=%2F#Trial",
     "mode":"dark",
-    "duration":"1h",
     "filename":"trial-vless.dark"
   }'
 ```
@@ -379,12 +373,59 @@ curl -X POST http://localhost:9889/api/generate \
     "payload":"GET / HTTP/1.1[crlf]Host: bug.example.com[crlf][crlf]",
     "proxy":"bug.example.com:80",
     "sni":"bug.example.com",
-    "duration":"1h",
     "filename":"trial-custom.hc"
   }'
 ```
 
 Untuk Dark Tunnel, ubah `mode` menjadi `dark` dan ekstensi filename menjadi `.dark`.
+
+## Jenis akun
+
+Gunakan `accountType` untuk menandai jenis akun:
+
+```json
+"accountType": "trial"
+```
+
+atau:
+
+```json
+"accountType": "premium"
+```
+
+`accountType` hanya penanda jenis akun. Masa aktif akun SSH tetap diatur oleh BOWA atau server SSH.
+
+Field `duration` tidak wajib. Jika tidak dikirim, API menggunakan default internal untuk masa simpan file hasil. Jangan menganggap masa simpan file sebagai masa aktif akun SSH.
+
+Contoh akun trial:
+
+```json
+{
+  "username": "trial123",
+  "password": "password123",
+  "host": "sg.example.com",
+  "port": "443",
+  "accountType": "trial",
+  "type": "KEY_TEMPLATE",
+  "mode": "hc",
+  "filename": "trial123.hc"
+}
+```
+
+Contoh akun premium/asli:
+
+```json
+{
+  "username": "premium001",
+  "password": "passwordPremium",
+  "host": "sg.example.com",
+  "port": "443",
+  "accountType": "premium",
+  "type": "KEY_TEMPLATE",
+  "mode": "hc",
+  "filename": "premium001.hc"
+}
+```
 
 ## Response generate
 
@@ -432,7 +473,6 @@ const result = await fetch('http://IP-VPS:9889/api/generate', {
     port: '443',
     type: selected.key,
     mode: 'hc',
-    duration: '1h',
     filename: 'trial123.hc'
   })
 }).then(res => res.json());
@@ -455,7 +495,9 @@ await sock.sendMessage(jid, {
 
 ## Masa berlaku
 
-Nilai yang didukung:
+`duration` bersifat opsional dan hanya mengatur berapa lama file hasil disimpan di API.
+
+Nilai yang didukung jika ingin dikirim:
 
 ```text
 1h = 1 jam
@@ -463,7 +505,7 @@ Nilai yang didukung:
 1d = 1 hari
 ```
 
-`duration` mengatur berapa lama file disimpan di API. Ini belum menonaktifkan akun SSH. Masa aktif akun SSH harus dikelola oleh BOWA atau server SSH.
+Jika tidak dikirim, API memakai nilai default internal. `duration` tidak mengatur masa aktif akun SSH dan tidak menonaktifkan akun. Masa aktif akun trial maupun premium harus dikelola oleh BOWA atau server SSH.
 
 ## Firewall VPS
 
