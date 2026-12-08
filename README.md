@@ -53,9 +53,32 @@ Output yang diharapkan:
 
 Untuk VPS Linux, buat service systemd agar bot dan API otomatis berjalan setelah server restart.
 
-### 1. Buat file service
+### 1. Buat file service dengan echo
 
 Ganti `/var/www/bot-hc` dengan lokasi project dan `YOUR_LINUX_USER` dengan username VPS.
+
+```bash
+echo "Membuat service bot-hc..."
+sudo sh -c 'cat > /etc/systemd/system/bot-hc.service <<EOF
+[Unit]
+Description=Bot HC dan Trial API
+After=network.target
+
+[Service]
+Type=simple
+User=YOUR_LINUX_USER
+WorkingDirectory=/var/www/bot-hc
+EnvironmentFile=/var/www/bot-hc/.env
+ExecStart=/usr/bin/node /var/www/bot-hc/app.js
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
+EOF'
+
+echo "Service bot-hc berhasil dibuat"
+
 
 ```bash
 sudo tee /etc/systemd/system/bot-hc.service > /dev/null <<'EOF'
