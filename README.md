@@ -1,22 +1,30 @@
-# Bot HC + Trial API
+# Bot HC API
 
-Bot Telegram dan API generator file konfigurasi untuk akun SSH serta URI VMess, VLESS, dan Trojan.
+API untuk membuat file konfigurasi dari akun SSH atau URI VMess, VLESS, dan Trojan.
 
-## Fitur
+API ini dapat digunakan untuk akun **trial, premium, dan reseller**. Endpoint utama yang digunakan:
 
-- Generate konfigurasi SlowDNS (`.hc`) dari akun SSH.
-- Generate HTTP Custom (`.hc`) dari akun SSH dengan template payload.
-- Generate Dark Tunnel (`.dark`) dari akun SSH.
-- Generate `.hc` atau `.dark` dari URI VMess, VLESS, dan Trojan.
-- Custom payload, proxy, dan SNI.
-- Daftar template SSH dan bug V2Ray melalui API.
+```text
+POST /api/generate
+```
+
+> `accountType` hanya penanda jenis akun. Masa aktif akun SSH tetap diatur oleh BOWA atau server SSH.
+
+## Fitur API
+
+- Cek status API.
+- Mengambil daftar template SSH.
+- Mengambil daftar template bug V2Ray.
+- Generate SlowDNS `.hc`.
+- Generate HTTP Custom `.hc`.
+- Generate Dark Tunnel `.dark`.
+- Generate dari akun SSH.
+- Generate dari URI VMess, VLESS, dan Trojan.
+- Mendukung custom payload, proxy, dan SNI.
 - Download file hasil melalui URL.
-- File hasil otomatis dihapus sesuai masa simpan.
-- Endpoint dapat dipakai untuk akun trial maupun akun premium/asli.
+- File hasil otomatis dibersihkan sesuai masa simpan internal.
 
-> Nama endpoint `/api/generate` tidak membatasi akun menjadi trial. Endpoint yang sama dapat digunakan untuk akun trial, premium, dan reseller.
-
-## Instalasi
+## Instalasi dan konfigurasi
 
 ```bash
 npm install
@@ -36,7 +44,7 @@ Contoh menggunakan domain:
 PUBLIC_BASE_URL=https://domain-kamu.com
 ```
 
-Jalankan:
+Jalankan API:
 
 ```bash
 node app.js
@@ -49,135 +57,34 @@ Output yang diharapkan:
 🌐 API trial aktif di port 9889
 ```
 
-## Menjalankan dengan systemd
+## PM2
 
-Untuk VPS Linux, buat service systemd agar bot dan API otomatis berjalan setelah server restart.
-
-### 1. Buat file service dengan echo
-
-Ganti `/var/www/bot-hc` dengan lokasi project dan `YOUR_LINUX_USER` dengan username VPS.
-
-```bash
-echo "Membuat service bot-hc..."
-sudo sh -c 'cat > /etc/systemd/system/bot-hc.service <<EOF
-[Unit]
-Description=Bot HC dan Trial API
-After=network.target
-
-[Service]
-Type=simple
-User=YOUR_LINUX_USER
-WorkingDirectory=/var/www/bot-hc
-EnvironmentFile=/var/www/bot-hc/.env
-ExecStart=/usr/bin/node /var/www/bot-hc/app.js
-Restart=always
-RestartSec=5
-
-[Install]
-WantedBy=multi-user.target
-EOF'
-
-echo "Service bot-hc berhasil dibuat"
-
-
-```bash
-sudo tee /etc/systemd/system/bot-hc.service > /dev/null <<'EOF'
-[Unit]
-Description=Bot HC dan Trial API
-After=network.target
-
-[Service]
-Type=simple
-User=YOUR_LINUX_USER
-WorkingDirectory=/var/www/bot-hc
-EnvironmentFile=/var/www/bot-hc/.env
-ExecStart=/usr/bin/node /var/www/bot-hc/app.js
-Restart=always
-RestartSec=5
-
-[Install]
-WantedBy=multi-user.target
-EOF
-```
-
-Jika Node.js dipasang melalui NVM, cari lokasi Node terlebih dahulu:
-
-```bash
-which node
-```
-
-Lalu ubah `ExecStart` sesuai hasilnya, misalnya:
-
-```ini
-ExecStart=/home/YOUR_LINUX_USER/.nvm/versions/node/v20/bin/node /var/www/bot-hc/app.js
-```
-
-### 2. Aktifkan service
-
-```bash
-sudo systemctl daemon-reload
-echo "Mengaktifkan service bot-hc..."
-sudo systemctl enable bot-hc
-sudo systemctl start bot-hc
-```
-
-### 3. Cek status
-
-```bash
-echo "Status bot-hc:"
-sudo systemctl status bot-hc --no-pager
-```
-
-### 4. Lihat log
-
-```bash
-sudo journalctl -u bot-hc -f
-```
-
-Log yang diharapkan:
+Project menyediakan file:
 
 ```text
-🤖 Bot sedang berjalan...
-🌐 API trial aktif di port 9889
+ecosystem.config.cjs
 ```
 
-### 5. Perintah systemd lainnya
+Jalankan:
 
 ```bash
-sudo systemctl restart bot-hc
-sudo systemctl stop bot-hc
-sudo systemctl start bot-hc
-sudo systemctl disable bot-hc
-```
-
-Setelah mengubah kode:
-
-```bash
-echo "Memuat ulang Bot HC API..."
-sudo systemctl restart bot-hc
-sudo systemctl status bot-hc --no-pager
-```
-
-## Menjalankan dengan PM2
-
-```bash
-npm install -g pm2
-pm2 start app.js --name bot-hc
+mkdir -p logs
+pm2 start ecosystem.config.cjs
 pm2 save
 pm2 startup
 ```
 
-Jalankan perintah startup yang diberikan PM2, lalu:
+Jalankan perintah startup yang diberikan PM2, kemudian:
 
 ```bash
 pm2 save
-pm2 status
-pm2 logs bot-hc
 ```
 
-Perintah umum:
+Perintah PM2:
 
 ```bash
+pm2 status
+pm2 logs bot-hc
 pm2 restart bot-hc
 pm2 stop bot-hc
 pm2 delete bot-hc
@@ -197,36 +104,70 @@ VPS:
 http://IP-VPS:9889
 ```
 
-## Endpoint
+Semua contoh di bawah memakai:
 
-### Health check
+```bash
+export API_URL="http://localhost:9889"
+```
+
+Pada Windows PowerShell:
+
+```powershell
+$API_URL = "http://localhost:9889"
+```
+
+# Endpoint
+
+## 1. Health check
+
+Mengecek apakah API aktif.
 
 ```http
 GET /api/health
 ```
 
 ```bash
-curl http://localhost:9889/api/health
+curl "$API_URL/api/health"
 ```
 
 Response:
 
 ```json
-{"success":true,"service":"bot-hc"}
+{
+  "success": true,
+  "service": "bot-hc"
+}
 ```
 
-### Daftar template SSH
+PowerShell:
 
-Endpoint ini digunakan untuk mengambil daftar paket/template yang tersedia sebelum membuat file `.hc` atau `.dark` dari akun SSH.
+```powershell
+Invoke-RestMethod "$API_URL/api/health"
+```
+
+## 2. Daftar template SSH
+
+Mengambil daftar paket/template yang dapat digunakan untuk akun SSH.
 
 ```http
 GET /api/templates
 ```
 
-Request:
+```bash
+curl "$API_URL/api/templates"
+```
+
+Agar bot hanya menampilkan nama paket:
 
 ```bash
-curl http://localhost:9889/api/templates
+curl -s "$API_URL/api/templates" | jq '.templates[] | {key, title}'
+```
+
+PowerShell:
+
+```powershell
+$data = Invoke-RestMethod "$API_URL/api/templates"
+$data.templates | Select-Object key, title | Format-Table
 ```
 
 Contoh response:
@@ -247,144 +188,76 @@ Contoh response:
 }
 ```
 
-Dalam bot WhatsApp, tampilkan hanya `title` kepada user, lalu simpan `key` untuk request berikutnya. Jangan tampilkan `payload`, `proxy`, atau `sni` kepada user.
+Gunakan nilai `key` sebagai field `type` pada endpoint generate. Sebaiknya bot hanya menampilkan `title`, dan tidak menampilkan `payload`, `proxy`, atau `sni` kepada user.
 
-Ambil daftar `key` dan `title` saja:
+## 3. Daftar template bug V2Ray
 
-```bash
-curl -s http://localhost:9889/api/templates | jq '.templates[] | {key, title}'
-```
-
-PowerShell:
-
-```powershell
-$data = Invoke-RestMethod http://localhost:9889/api/templates
-$data.templates | Select-Object key, title | Format-Table
-```
-
-Contoh alur penggunaan:
-
-```text
-1. Bot WhatsApp memanggil GET /api/templates
-2. Bot menampilkan title sebagai pilihan paket
-3. User memilih paket
-4. Bot mengambil key dari pilihan tersebut
-5. Bot mengirim key sebagai field type ke POST /api/generate
-```
-
-Contoh hasil pilihan di bot:
-
-```text
-Pilih paket config:
-
-1. Nama Paket A
-2. Nama Paket B
-3. Nama Paket C
-
-Balas dengan nomor paket.
-```
-
-Contoh kode JavaScript untuk menampilkan paket:
-
-```js
-const response = await fetch('http://IP-VPS:9889/api/templates');
-const data = await response.json();
-
-if (!data.success || !data.templates.length) {
-  throw new Error('Paket tidak tersedia');
-}
-
-const message = data.templates
-  .map((item, index) => `${index + 1}. ${item.title}`)
-  .join('\\n');
-
-console.log(`Pilih paket config:\\n\\n${message}`);
-```
-
-Setelah user memilih nomor paket:
-
-```js
-const nomorPilihan = 1;
-const selected = data.templates[nomorPilihan - 1];
-
-if (!selected) {
-  throw new Error('Pilihan paket tidak valid');
-}
-
-console.log(selected.key);
-```
-
-Gunakan `selected.key` sebagai `type` saat generate:
-
-```js
-const result = await fetch('http://IP-VPS:9889/api/generate', {
-  method: 'POST',
-  headers: { 'Content-Type': 'application/json' },
-  body: JSON.stringify({
-    username: 'trial123',
-    password: 'password123',
-    host: 'sg.example.com',
-    port: '443',
-    type: selected.key,
-    mode: 'hc',
-    filename: 'trial123.hc'
-  })
-}).then(res => res.json());
-```
-
-### Daftar template bug V2Ray
-
-Endpoint ini digunakan untuk menampilkan pilihan bug untuk URI VMess, VLESS, atau Trojan.
+Mengambil daftar bug untuk URI VMess, VLESS, dan Trojan.
 
 ```http
 GET /api/templates?kind=v2ray
 ```
 
 ```bash
-curl "http://localhost:9889/api/templates?kind=v2ray"
+curl "$API_URL/api/templates?kind=v2ray"
 ```
 
 PowerShell:
 
 ```powershell
-$data = Invoke-RestMethod "http://localhost:9889/api/templates?kind=v2ray"
+$data = Invoke-RestMethod "$API_URL/api/templates?kind=v2ray"
 $data.templates | Select-Object key, title | Format-Table
 ```
 
-Alurnya sama seperti template SSH: tampilkan `title`, simpan `key`, lalu gunakan pilihan bug untuk proses berikutnya. Sebaiknya bot WhatsApp hanya menampilkan `key` dan `title`, bukan payload, proxy, atau SNI.
+# Generate konfigurasi
 
-## Generate file
-
-### Mode yang tersedia
-
-| Mode | Output | Input |
-|---|---|---|
-| `slowdns` | `.hc` | SSH atau URI |
-| `hc` | `.hc` | SSH atau URI |
-| `dark` | `.dark` | SSH atau URI |
-
-Endpoint utama:
+## Endpoint utama
 
 ```http
 POST /api/generate
 ```
 
-Content-Type wajib:
+Header:
 
 ```http
 Content-Type: application/json
 ```
 
-### SlowDNS dari SSH
+Mode yang tersedia:
+
+| `mode` | Output | Input |
+|---|---|---|
+| `slowdns` | `.hc` | SSH atau URI |
+| `hc` | `.hc` | SSH atau URI |
+| `dark` | `.dark` | SSH atau URI |
+
+## Format jenis akun
+
+Gunakan `accountType` jika ingin menandai jenis akun:
+
+```json
+"accountType": "trial"
+```
+
+atau:
+
+```json
+"accountType": "premium"
+```
+
+Field ini tidak wajib dan tidak mengubah masa aktif akun.
+
+## 4. Generate SlowDNS dari SSH
 
 ```bash
-curl -X POST http://localhost:9889/api/generate \
+curl -X POST "$API_URL/api/generate" \
   -H "Content-Type: application/json" \
   -d '{
     "username":"trial123",
     "password":"password123",
     "host":"sg.example.com",
     "port":"443",
+    "accountType":"trial",
     "mode":"slowdns",
     "filename":"trial123.hc",
     "nsDomain":"ns.example.com",
@@ -394,47 +267,64 @@ curl -X POST http://localhost:9889/api/generate \
 
 Jika host sudah terdaftar di `database/servers.json`, `nsDomain` dan `pubKey` dapat dihilangkan.
 
-### HTTP Custom dari SSH
+Contoh akun premium menggunakan endpoint yang sama:
 
-Gunakan `key` dari `/api/templates` sebagai `type`:
+```json
+{
+  "username": "premium001",
+  "password": "passwordPremium",
+  "host": "sg.example.com",
+  "port": "443",
+  "accountType": "premium",
+  "mode": "slowdns",
+  "filename": "premium001.hc"
+}
+```
+
+## 5. Generate HTTP Custom dari SSH
+
+Ambil `key` dari `GET /api/templates`, lalu kirim sebagai `type`.
 
 ```bash
-curl -X POST http://localhost:9889/api/generate \
+curl -X POST "$API_URL/api/generate" \
   -H "Content-Type: application/json" \
   -d '{
     "username":"trial123",
     "password":"password123",
     "host":"sg.example.com",
     "port":"443",
+    "accountType":"trial",
     "type":"KEY_TEMPLATE",
     "mode":"hc",
     "filename":"trial123.hc"
   }'
 ```
 
-### Dark Tunnel dari SSH
+## 6. Generate Dark Tunnel dari SSH
 
 ```bash
-curl -X POST http://localhost:9889/api/generate \
+curl -X POST "$API_URL/api/generate" \
   -H "Content-Type: application/json" \
   -d '{
     "username":"trial123",
     "password":"password123",
     "host":"sg.example.com",
     "port":"443",
+    "accountType":"trial",
     "type":"KEY_TEMPLATE",
     "mode":"dark",
     "filename":"trial123.dark"
   }'
 ```
 
-### HC dari VLESS
+## 7. Generate HC dari URI VLESS
 
 ```bash
-curl -X POST http://localhost:9889/api/generate \
+curl -X POST "$API_URL/api/generate" \
   -H "Content-Type: application/json" \
   -d '{
     "uri":"vless://UUID@server.com:443?type=ws&path=%2F#Trial",
+    "accountType":"trial",
     "mode":"hc",
     "filename":"trial-vless.hc"
   }'
@@ -448,28 +338,32 @@ vless://...
 trojan://...
 ```
 
-### Dark Tunnel dari URI
+## 8. Generate Dark Tunnel dari URI
 
 ```bash
-curl -X POST http://localhost:9889/api/generate \
+curl -X POST "$API_URL/api/generate" \
   -H "Content-Type: application/json" \
   -d '{
     "uri":"vless://UUID@server.com:443?type=ws&path=%2F#Trial",
+    "accountType":"trial",
     "mode":"dark",
     "filename":"trial-vless.dark"
   }'
 ```
 
-### Custom bug
+## 9. Custom bug
+
+Untuk custom bug, kirim `payload`, `proxy`, dan `sni` secara langsung.
 
 ```bash
-curl -X POST http://localhost:9889/api/generate \
+curl -X POST "$API_URL/api/generate" \
   -H "Content-Type: application/json" \
   -d '{
     "username":"trial123",
     "password":"password123",
     "host":"sg.example.com",
     "port":"443",
+    "accountType":"trial",
     "type":"custom",
     "mode":"hc",
     "payload":"GET / HTTP/1.1[crlf]Host: bug.example.com[crlf][crlf]",
@@ -479,57 +373,16 @@ curl -X POST http://localhost:9889/api/generate \
   }'
 ```
 
-Untuk Dark Tunnel, ubah `mode` menjadi `dark` dan ekstensi filename menjadi `.dark`.
-
-## Jenis akun
-
-Gunakan `accountType` untuk menandai jenis akun:
+Untuk Dark Tunnel, ubah:
 
 ```json
-"accountType": "trial"
+"mode": "dark",
+"filename": "trial-custom.dark"
 ```
 
-atau:
+# Response generate
 
-```json
-"accountType": "premium"
-```
-
-`accountType` hanya penanda jenis akun. Masa aktif akun SSH tetap diatur oleh BOWA atau server SSH.
-
-Field `duration` tidak wajib. Jika tidak dikirim, API menggunakan default internal untuk masa simpan file hasil. Jangan menganggap masa simpan file sebagai masa aktif akun SSH.
-
-Contoh akun trial:
-
-```json
-{
-  "username": "trial123",
-  "password": "password123",
-  "host": "sg.example.com",
-  "port": "443",
-  "accountType": "trial",
-  "type": "KEY_TEMPLATE",
-  "mode": "hc",
-  "filename": "trial123.hc"
-}
-```
-
-Contoh akun premium/asli:
-
-```json
-{
-  "username": "premium001",
-  "password": "passwordPremium",
-  "host": "sg.example.com",
-  "port": "443",
-  "accountType": "premium",
-  "type": "KEY_TEMPLATE",
-  "mode": "hc",
-  "filename": "premium001.hc"
-}
-```
-
-## Response generate
+Response berhasil:
 
 ```json
 {
@@ -540,32 +393,45 @@ Contoh akun premium/asli:
 }
 ```
 
-## Download file
+Response gagal:
+
+```json
+{
+  "success": false,
+  "error": "Pesan error"
+}
+```
+
+# Download file
 
 Linux/macOS:
 
 ```bash
-curl -L http://localhost:9889/files/trial123.hc -o trial123.hc
+curl -L "$API_URL/files/trial123.hc" -o trial123.hc
 ```
 
 PowerShell:
 
 ```powershell
 Invoke-WebRequest `
-  -Uri "http://localhost:9889/files/trial123.hc" `
+  -Uri "$API_URL/files/trial123.hc" `
   -OutFile ".\trial123.hc" `
   -UseBasicParsing
 ```
 
-## Contoh integrasi Bot WhatsApp
+Bot WhatsApp dapat menggunakan `downloadUrl` dari response untuk mengirim file kepada user.
+
+# Contoh integrasi Bot WhatsApp
 
 ```js
-const templates = await fetch('http://IP-VPS:9889/api/templates')
-  .then(res => res.json());
+const API_URL = 'http://IP-VPS:9889';
 
-const selected = templates.templates[0];
+const templateResponse = await fetch(`${API_URL}/api/templates`);
+const templateData = await templateResponse.json();
 
-const result = await fetch('http://IP-VPS:9889/api/generate', {
+const selected = templateData.templates[0];
+
+const generateResponse = await fetch(`${API_URL}/api/generate`, {
   method: 'POST',
   headers: { 'Content-Type': 'application/json' },
   body: JSON.stringify({
@@ -573,18 +439,23 @@ const result = await fetch('http://IP-VPS:9889/api/generate', {
     password: 'password123',
     host: 'sg.example.com',
     port: '443',
+    accountType: 'trial',
     type: selected.key,
     mode: 'hc',
     filename: 'trial123.hc'
   })
-}).then(res => res.json());
+});
 
-if (result.success) {
-  console.log(result.downloadUrl);
+const result = await generateResponse.json();
+
+if (!result.success) {
+  throw new Error(result.error);
 }
+
+console.log(result.downloadUrl);
 ```
 
-Jika library WhatsApp mendukung pengiriman dokumen dari URL:
+Contoh kirim file jika library WhatsApp mendukung URL:
 
 ```js
 await sock.sendMessage(jid, {
@@ -595,11 +466,9 @@ await sock.sendMessage(jid, {
 });
 ```
 
-## Masa berlaku
+# Masa simpan file
 
-`duration` bersifat opsional dan hanya mengatur berapa lama file hasil disimpan di API.
-
-Nilai yang didukung jika ingin dikirim:
+Field `duration` bersifat opsional. Jika dikirim, nilai yang tersedia:
 
 ```text
 1h = 1 jam
@@ -607,40 +476,26 @@ Nilai yang didukung jika ingin dikirim:
 1d = 1 hari
 ```
 
-Jika tidak dikirim, API memakai nilai default internal. `duration` tidak mengatur masa aktif akun SSH dan tidak menonaktifkan akun. Masa aktif akun trial maupun premium harus dikelola oleh BOWA atau server SSH.
+Contoh:
 
-## Firewall VPS
+```json
+"duration": "1h"
+```
+
+`duration` hanya mengatur masa simpan file hasil di API. Field ini tidak mengatur masa aktif dan tidak menonaktifkan akun SSH. Jika tidak dikirim, API menggunakan default internal.
+
+# Firewall VPS
 
 ```bash
 sudo ufw allow 9889/tcp
 sudo ufw reload
 ```
 
-Pastikan port `9889` juga dibuka pada firewall/security group provider VPS.
+Buka juga port `9889` pada firewall/security group provider VPS.
 
-## Alur integrasi
+# Troubleshooting
 
-```text
-Bot WhatsApp
-    |
-    | GET /api/templates
-    v
-User memilih paket/template
-    |
-    | POST /api/generate
-    v
-Bot HC membuat file
-    |
-    v
-API mengembalikan downloadUrl
-    |
-    v
-Bot WhatsApp mengirim file ke user
-```
-
-## Troubleshooting
-
-### `Cannot GET /api/templates`
+## `Cannot GET /api/templates`
 
 Restart aplikasi agar kode terbaru aktif:
 
@@ -651,24 +506,21 @@ pm2 restart bot-hc
 atau:
 
 ```bash
-Ctrl+C
 node app.js
 ```
 
-### Template tidak ditemukan
+## Template tidak ditemukan
 
-Pastikan `type` sama dengan `key` atau `title` dari endpoint `/api/templates`.
+Pastikan `type` sama dengan `key` dari response `GET /api/templates`.
 
-### SlowDNS gagal
+## SlowDNS gagal
 
-Periksa:
+Periksa host SSH, username, password, `nsDomain`, dan `pubKey`. Jika server sudah terdaftar, pastikan datanya benar di `database/servers.json`.
 
-- Host SSH benar.
-- Username dan password benar.
-- `nsDomain` benar.
-- `pubKey` benar.
-- Host sudah terdaftar di `database/servers.json`, atau kirim NS dan public key langsung.
+## API tidak dapat diakses dari luar VPS
 
-## Keamanan
+Periksa apakah aplikasi aktif, port `9889` terbuka, dan gunakan IP/domain VPS bukan `localhost`.
 
-API saat ini tidak menggunakan API key. Siapa pun yang dapat mengakses port API dapat mengirim request generate file. Untuk deployment publik, disarankan menambahkan API key, rate limit, pembatasan IP, HTTPS/reverse proxy, dan validasi request.
+# Catatan keamanan
+
+API saat ini tidak menggunakan API key. Siapa pun yang dapat mengakses port API dapat mengirim request generate. Untuk deployment publik, disarankan menambahkan API key, rate limit, pembatasan IP, HTTPS/reverse proxy, dan validasi request.
